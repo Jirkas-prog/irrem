@@ -2,6 +2,12 @@
 
 An ESP32 infrared remote bridge with a local web interface, virtual buttons and MQTT integration for Home Assistant and Node-RED. Hardware: the original TTGO T-Display.
 
+[![Virtual remote with eight example buttons for switching, dimming and selecting scenes](docs/previews/irrem.webp)](docs/previews/irrem.webp)
+
+_Web interface with sample buttons. Assign an infrared signal and an action to each control._
+
+[Browse the full project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
+
 ## English and Czech
 
 The web interface supports **EN/CZ**. Select a language in the top bar; the choice is saved in the browser and restored on the next visit. A first visit uses Czech for a Czech browser and English otherwise. Switching also works when browser storage is unavailable.
