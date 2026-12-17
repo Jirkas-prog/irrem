@@ -17,7 +17,8 @@ struct Catalog {
     Button items[remote::MaxKeys];
     Command commands[MaxCommands];
 };
-struct Store {
+// Exact 0.3.2 layout: keep readable for NVS and full backup migration.
+struct StoreV3 {
     uint32_t version=3;
     Catalog catalog;
     Settings network;
@@ -25,6 +26,17 @@ struct Store {
     bool screen=true;
     uint16_t screenTimeout=0;
 };
+struct Store : StoreV3 {
+    char displayLanguage[3]="cs";
+    Store() { version=4; }
+};
+inline bool displayLanguageValid(const char *s) {
+    return !strcmp(s,"cs") || !strcmp(s,"en");
+}
+inline void migrateStore(Store &s) {
+    s.version=4;
+    strcpy(s.displayLanguage,"cs");
+}
 inline bool commandValid(const char *s) {
     if(!strcmp(s,"on") || !strcmp(s,"off") || !strcmp(s,"white") ||
        !strcmp(s,"dim/up") || !strcmp(s,"dim/down")) return true;
@@ -75,9 +87,28 @@ inline bool valid(const Catalog &c) {
     }
     return true;
 }
-inline bool valid(const Store &s) {
+inline bool valid(const StoreV3 &s) {
     return s.version==3 && valid(s.catalog) && !settingsError(s.network) &&
         terminated(s.apPassword) && (!s.apPassword[0] || strlen(s.apPassword)==8) && s.screenTimeout<=3600;
+}
+inline bool valid(const Store &s) {
+    return s.version==4 && valid(s.catalog) && !settingsError(s.network) &&
+        terminated(s.apPassword) && (!s.apPassword[0] || strlen(s.apPassword)==8) && s.screenTimeout<=3600 &&
+        terminated(s.displayLanguage) && displayLanguageValid(s.displayLanguage);
+}
+// Read into a candidate/rollback-protected Store. Never accept a size/version mismatch.
+inline bool finishStoreLoad(Store &s,size_t size) {
+    if(size==sizeof(StoreV3)) {
+        if(!valid(static_cast<const StoreV3&>(s)))return false;
+        migrateStore(s);
+    } else if(size!=sizeof(Store)) return false;
+    return valid(s);
+}
+inline const char *parseDisplayLanguage(JsonObjectConst doc,Store &s) {
+    if(doc.containsKey("display_language") &&
+       (!copyString(doc["display_language"],s.displayLanguage,sizeof(s.displayLanguage)) || !displayLanguageValid(s.displayLanguage)))
+        return "Jazyk displeje musí být cs nebo en.";
+    return nullptr;
 }
 inline uint32_t add(Catalog &c,const char *name,const char *code) {
     if(c.commandCount>=MaxCommands) return 0;
@@ -119,4 +150,10 @@ inline uint32_t crc32(const void *data,size_t size) {
 }
 // Fixed version/size and CRC prevent partial or incompatible restores. No pointers in storage.
 struct BackupHeader { char magic[8]={'I','R','R','E','M','0','3',0}; uint32_t scope=0,size=0,crc=0; };
+inline bool backupSizeValid(const BackupHeader &h) {
+    if(h.scope==0)return !memcmp(h.magic,"IRREM03",8) && h.size==sizeof(Catalog);
+    if(h.scope!=1)return false;
+    return (!memcmp(h.magic,"IRREM03",8) && h.size==sizeof(StoreV3)) ||
+           (!memcmp(h.magic,"IRREM04",8) && h.size==sizeof(Store));
+}
 }

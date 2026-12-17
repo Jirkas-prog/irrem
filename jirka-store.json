@@ -6,12 +6,14 @@
       "name": "IRrem",
       "category": "esp32",
       "description": "Infračervený ovladač s virtuálními tlačítky, Wi-Fi a MQTT.",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "kind": "link",
       "repository": "https://github.com/Jirkas-prog/irrem",
       "installUrl": "https://github.com/Jirkas-prog/irrem#build-and-configuration",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/irrem/main/store/irrem/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/irrem/main/store/irrem/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/irrem/main/store/irrem/preview.jpg",
+      "nameEn": "IRrem",
+      "descriptionEn": "Infrared remote with virtual buttons, Wi-Fi and MQTT."
     }
   ]
 }

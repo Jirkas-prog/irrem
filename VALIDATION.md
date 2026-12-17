@@ -1,5 +1,16 @@
 # Validation
 
+## Independent LCD language — December 17, 2026
+
+- Baseline: public main at `96f30cfd08ab3cafd9221087e393b2c0fca3ac53`, firmware 0.3.2. The repository had no tags, GitHub releases or distributed firmware binaries. Version 0.3.3 keeps that source-only publication model.
+- `pio run -e tdisplay`: original ESP32 TTGO T-Display build passed with the pinned dependencies. Static RAM: 121,472 / 327,680 bytes (37.1%); flash is about 1.22 MB of the 1,966,080-byte OTA slot (61.8%). Runtime heap and stack headroom on hardware were not measured. The existing TFT_eSPI warning about absent touch hardware is expected for this board.
+- Five Windows / MSVC host suites passed. Display checks exercise 128 state combinations in each language, all 30 Czech accented letters, character-boundary clipping, row bounds, unchanged-row suppression and buffer allocation failure.
+- Storage simulation covers a clean store, the unchanged 0.3.2 version 3 layout, preservation of catalog/network settings and custom Czech names, `cs → en → serialized restart → cs`, partial settings updates and rejected language values. It checks old/new full backup headers, unchanged button backup headers and invalid size/version rejection. No real NVS partition was accessed.
+- Eight Chromium tests passed against a local simulated device: independent LCD/web choices, a clean profile and an upgraded profile, saved choice after simulated device/browser reload, untouched draft settings and user names, browser locale detection, unavailable browser storage, translated errors, 340/360 px controls and offline status. They do not emulate the ESP32 HTTP server or physical flash.
+- Store manifest validation passed using `tools/Store.Index check`. The card remains a build-guide link, with equivalent Czech/English metadata. Existing screenshots use sample data; their files contain no EXIF, XMP or textual metadata. No images or firmware binaries were repackaged.
+
+No ESP32 was flashed, no OTA request was sent and no live MQTT/Home Assistant system was used. Physical LCD appearance, receiver behavior, electrical wiring, USB recovery, OTA and runtime memory remain hardware checks. The bilingual README documents recovery and the pre-upgrade backup required for a downgrade to 0.3.2. There is no binary signature to verify in this source-only update, and the repository has no configured CI workflow.
+
 ## English/Czech web interface — November 2, 2026
 
 - Firmware 0.3.2: `pio run -e tdisplay` passed, including the embedded translation asset and HTTP route.

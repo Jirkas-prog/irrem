@@ -1,5 +1,69 @@
 const { test, expect } = require('@playwright/test');
 
+for (const profile of ['clean', '0.3.2 upgrade']) {
+  test(`display language is independent and survives restart: ${profile}`, async ({ page }) => {
+    // Per-test simulated device storage. C++ tests cover the actual v3 binary migration.
+    let saved = { display_language: 'cs' }, boots = 1;
+    const writes = [];
+    await page.route('**/api/settings', async route => {
+      if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON();
+        saved = { ...saved, ...body }; writes.push(body); ++boots;
+        await route.fulfill({ json: { ok: true, revision: boots } });
+      } else {
+        const response = await route.fetch();
+        const original = await response.json();
+        if (profile === 'clean') Object.assign(original, { ssid: '', mqtt_host: '', mqtt_user: '', wifi_password_set: false, mqtt_password_set: false });
+        await route.fulfill({ json: { ...original, ...saved, revision: boots } });
+      }
+    });
+    await page.route('**/api/catalog', async route => {
+      const response = await route.fetch(); const data = await response.json();
+      data.revision = boots;
+      if (profile !== 'clean') data.buttons[0].name = 'Žluťoučký kůň';
+      else data.buttons = [];
+      await route.fulfill({ json: data });
+    });
+    await page.route('**/api/state', async route => {
+      const response = await route.fetch();
+      await route.fulfill({ json: { ...await response.json(), boot_id: `boot-${boots}`, revision: boots, key_count: profile === 'clean' ? 0 : 20 } });
+    });
+    await page.setViewportSize({ width: 340, height: 800 });
+    await page.goto('/#system');
+    const lcd = page.locator('[name="display_language"]');
+    await expect(lcd).toHaveValue('cs');
+    await expect(lcd).toHaveAccessibleName('Display language');
+    await page.locator('#ui-language').selectOption('cs');
+    await expect(lcd).toHaveAccessibleName('Jazyk displeje');
+    await lcd.selectOption('en');
+    await page.locator('#ui-language').selectOption('en');
+    await expect(lcd).toHaveValue('en'); // keep the unsaved draft
+    expect(writes).toEqual([]);
+    await page.locator('#system-form button').click();
+    await expect(page.locator('#notice')).toHaveText('Settings saved. The device is restarting.');
+    expect(saved.display_language).toBe('en');
+    await page.reload();
+    await expect(lcd).toHaveValue('en');
+    await expect(page.locator('#ui-language')).toHaveValue('en');
+    await page.locator('#ui-language').selectOption('cs');
+    await expect(lcd).toHaveValue('en');
+    await lcd.selectOption('cs');
+    await page.locator('#system-form button').click();
+    await expect(page.locator('#notice')).toHaveText('Nastavení uloženo. Zařízení se restartuje.');
+    await page.reload();
+    await expect(lcd).toHaveValue('cs');
+    await expect(page.locator('#ui-language')).toHaveValue('cs');
+    const bounds = await lcd.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(340);
+    if (profile !== 'clean') {
+      await page.locator('a[href="#buttons"]').click();
+      await expect(page.locator('#button-list strong').first()).toHaveText('Žluťoučký kůň');
+    }
+    expect(writes.map(x => x.display_language)).toEqual(['en', 'cs']);
+  });
+}
+
 test('both languages preserve draft settings and user names without sending configuration writes', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

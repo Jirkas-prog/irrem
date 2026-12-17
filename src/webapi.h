@@ -12,6 +12,7 @@ static esp_err_t backup(httpd_req_t *r,bool full) {
     // All configuration mutations run on this same HTTP task; IR only reads it.
     const void *body=full?static_cast<void*>(&model):static_cast<void*>(&model.catalog);
     control::BackupHeader header;header.scope=full?1:0;header.size=full?sizeof(model):sizeof(model.catalog);
+    if(full)memcpy(header.magic,"IRREM04",8);
     header.crc=control::crc32(body,header.size);
     httpd_resp_set_type(r,"application/octet-stream");httpd_resp_set_hdr(r,"Cache-Control","no-store");
     httpd_resp_set_hdr(r,"Content-Disposition",full?"attachment; filename=irrem-system.irrem":"attachment; filename=irrem-buttons.irrem");
@@ -23,13 +24,14 @@ static esp_err_t backup(httpd_req_t *r,bool full) {
 }
 static esp_err_t restore(httpd_req_t *r) {
     control::BackupHeader header;
-    if(r->content_len<sizeof(header) || !receiveBytes(r,&header,sizeof(header)) || memcmp(header.magic,"IRREM03",8) || header.scope>1 ||
-       header.size!=(header.scope?sizeof(control::Store):sizeof(control::Catalog)) || r->content_len!=sizeof(header)+header.size)
+    if(r->content_len<sizeof(header) || !receiveBytes(r,&header,sizeof(header)) || !control::backupSizeValid(header) ||
+       r->content_len!=sizeof(header)+header.size)
         return error(r,"Neplatný nebo nekompatibilní soubor zálohy.");
     uint32_t currentRevision=model.catalog.revision;
     ModelEdit edit;auto *next=&model;
     void *body=header.scope?static_cast<void*>(next):static_cast<void*>(&next->catalog);
-    if(!receiveBytes(r,body,header.size) || control::crc32(body,header.size)!=header.crc || !control::valid(*next))
+    if(!receiveBytes(r,body,header.size) || control::crc32(body,header.size)!=header.crc ||
+       (header.scope && !control::finishStoreLoad(*next,header.size)) || !control::valid(*next))
         return error(r,"Záloha je poškozená nebo obsahuje neplatné přiřazení. Nic se nezměnilo.");
     char preview[8]={};httpd_req_get_hdr_value_str(r,"X-IRrem-Preview",preview,sizeof(preview));
     if(!strcmp(preview,"1")) {
@@ -69,6 +71,7 @@ static esp_err_t getApi(httpd_req_t *r) {
     if(path=="/api/settings") {
         DynamicJsonDocument doc(7168);publicSettings(doc,model.network);
         doc["screen"]=model.screen;doc["screen_timeout"]=model.screenTimeout;doc["revision"]=model.catalog.revision;
+        doc["display_language"]=model.displayLanguage;
         return sendJson(r,doc);
     }
     if(path=="/api/catalog") {
@@ -145,6 +148,7 @@ static esp_err_t postApi(httpd_req_t *r) {
     auto &c=next->catalog;
     if(path=="/api/settings") {
         if(const char *message=parseSettings(doc.as<JsonObjectConst>(),next->network))return error(r,message);
+        if(const char *message=control::parseDisplayLanguage(doc.as<JsonObjectConst>(),*next))return error(r,message);
         if((next->network.mqttTls && next->network.mqttHost[0] && !certificateValid(next->network.mqttCa)) ||
            (next->network.backupTls && next->network.backupHost[0] && !certificateValid(next->network.backupCa)))return error(r,"Neplatný CA certifikát.");
         if(doc.containsKey("screen")){if(!doc["screen"].is<bool>())return error(r,"Neplatný stav displeje.");next->screen=doc["screen"];}

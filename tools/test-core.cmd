@@ -16,7 +16,7 @@ cl /nologo /EHsc /std:c++14 /W4 /utf-8 /I".pio\libdeps\tdisplay\ArduinoJson\src"
 if errorlevel 1 exit /b 1
 test-output\gestures.exe
 if errorlevel 1 exit /b 1
-cl /nologo /EHsc /std:c++14 /W4 /utf-8 /Itests\display-stubs tests\display.cpp /Fe:test-output\display.exe /Fo:test-output\display.obj
+cl /nologo /EHsc /std:c++14 /W4 /utf-8 /Itests\display-stubs /I".pio\libdeps\tdisplay\ArduinoJson\src" tests\display.cpp /Fe:test-output\display.exe /Fo:test-output\display.obj
 if errorlevel 1 exit /b 1
 test-output\display.exe
 if errorlevel 1 exit /b 1

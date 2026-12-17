@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const english = {
+  "Jazyk displeje": "Display language",
+  "Ukládá se v zařízení nezávisle na jazyku webu.": "Saved on the device independently of the web language.",
+  "Jazyk displeje musí být cs nebo en.": "Display language must be cs or en.",
   "IRrem · ovladač": "IRrem · remote control",
   "Potvrdit změnu": "Confirm change",
   "Zrušit": "Cancel",

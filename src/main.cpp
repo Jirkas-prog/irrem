@@ -25,7 +25,7 @@
 #include "gestures.h"
 
 using namespace remote;
-constexpr char Version[]="0.3.2";
+constexpr char Version[]="0.3.3";
 constexpr int IrPin=25, IrGround=26, IrPower=27, ScreenButton=35, SetupButton=0;
 constexpr uint32_t ConfigVersion=1, LearnTimeout=30000;
 struct LegacyMapStore { uint32_t version=ConfigVersion; unsigned count=0; Mapping items[MaxKeys]; };
@@ -499,24 +499,13 @@ static void startWeb() {
 static void drawDisplay() {
     if(!displayOn) return;
     char now[32]; isoTime(now,sizeof(now));
-    bool mqtt,active,learn; char button[NameSize];
-    { Guard guard; mqtt=mqttOnline; active=activeAt(millis()); learn=learning; snprintf(button,sizeof(button),"%s",lastButton); }
-    // Built-in font is ASCII; web/MQTT retain full UTF-8 names.
-    for(char *p=button;*p;p++) if((unsigned char)*p>=128) *p='?';
+    bool mqtt,active,learn; char button[NameSize],language[3];
+    { Guard guard; mqtt=mqttOnline; active=activeAt(millis()); learn=learning; snprintf(button,sizeof(button),"%s",lastButton); memcpy(language,model.displayLanguage,sizeof(language)); }
     StatusDisplay::Lines lines{};
-    snprintf(lines[0],sizeof(lines[0]),"IRrem %s",Version);
     const bool connected=WiFi.status()==WL_CONNECTED;
-    snprintf(lines[1],sizeof(lines[1]),"WiFi: %.32s",connected ? settings.ssid : settings.ssid[0] ? "Pripojuji..." : "Nastavte ve webu");
-    snprintf(lines[2],sizeof(lines[2]),"IP: %s",connected ? WiFi.localIP().toString().c_str() : "--");
-    snprintf(lines[3],sizeof(lines[3]),"MQTT: %s   NTP: %s",mqtt?"OK":"OFFLINE",now[0]?"OK":"CEKAM");
-    snprintf(lines[4],sizeof(lines[4]),"IR: %s",learn?"UCENI":active?"PRIJEM":"KLID");
-    snprintf(lines[5],sizeof(lines[5]),"Btn: %.34s",button);
-    snprintf(lines[6],sizeof(lines[6]),"%.31s.local",settings.hostname);
-    if(apActive) {
-        snprintf(lines[7],sizeof(lines[7]),"AP: %s",apName.c_str());
-        snprintf(lines[8],sizeof(lines[8]),"Otevrena sit - bez hesla");
-        snprintf(lines[9],sizeof(lines[9]),"Web: 192.168.4.1");
-    }
+    const String ip=connected ? WiFi.localIP().toString() : "--";
+    StatusDisplay::compose(lines,language,Version,connected,settings.ssid,ip.c_str(),
+        settings.mqttEnabled,mqtt,now[0],learn,active,button,settings.hostname,apActive?apName.c_str():"");
     statusDisplay.draw(lines);
 }
 void setup() {
@@ -542,9 +531,12 @@ void setup() {
         if(legacyValid(saved)) migrateSettings(saved,settings);
     }
     bool migrated=false;
-    if(prefs.getBytesLength("system")==sizeof(model)) {
-        prefs.getBytes("system",&model,sizeof(model));
-        if(!control::valid(model)) { lcd.println("CONFIG ERROR");while(true)delay(1000); }
+    const size_t storedSize=prefs.getBytesLength("system");
+    if(storedSize==sizeof(model) || storedSize==sizeof(control::StoreV3)) {
+        if(prefs.getBytes("system",&model,storedSize)!=storedSize || !control::finishStoreLoad(model,storedSize)) {
+            lcd.println("CONFIG ERROR");while(true)delay(1000);
+        }
+        migrated=storedSize!=sizeof(model);
         settings=model.network;
     } else {
         if(prefs.getBytesLength("system")) { lcd.println("CONFIG VERSION ERROR");while(true)delay(1000); }

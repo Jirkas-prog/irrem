@@ -1,11 +1,11 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const web=path.resolve(__dirname,'../web');
-const settings={name:'IRrem',hostname:'irrem',ssid:'Domácí Wi-Fi',ntp:'pool.ntp.org',mqtt_enabled:true,discovery_enabled:true,mqtt_host:'homeassistant.local',mqtt_port:1883,mqtt_user:'irrem',mqtt_tls:false,mqtt_ca:'',backup_host:'',backup_port:1883,backup_user:'',backup_tls:false,backup_ca:'',mqtt_client_id:'',mqtt_topic:'wifi2mqtt',discovery_prefix:'homeassistant',birth_topic:'homeassistant/status',keep_alive:15,reconnect_seconds:5,socket_timeout:2,release_ms:180,hold_ms:100,wifi_password_set:true,mqtt_password_set:true,backup_password_set:false,screen:true,screen_timeout:0};
+const settings={name:'IRrem',hostname:'irrem',ssid:'Domácí Wi-Fi',ntp:'pool.ntp.org',mqtt_enabled:true,discovery_enabled:true,mqtt_host:'homeassistant.local',mqtt_port:1883,mqtt_user:'irrem',mqtt_tls:false,mqtt_ca:'',backup_host:'',backup_port:1883,backup_user:'',backup_tls:false,backup_ca:'',mqtt_client_id:'',mqtt_topic:'wifi2mqtt',discovery_prefix:'homeassistant',birth_topic:'homeassistant/status',keep_alive:15,reconnect_seconds:5,socket_timeout:2,release_ms:180,hold_ms:100,wifi_password_set:true,mqtt_password_set:true,backup_password_set:false,screen:true,screen_timeout:0,display_language:"cs"};
 const commands=[{id:1,name:'Zapnout · bílá 36 %',code:'white/36/3000'},{id:2,name:'Vypnout relé',code:'off'},{id:3,name:'Jas +',code:'dim/up'},{id:4,name:'Jas −',code:'dim/down'},{id:5,name:'Bílá · zachovat jas',code:'white'},...[1,2,5,10,36,60,80,100].map((n,i)=>({id:6+i,name:`Bílá ${n} %`,code:`white/${n}/3000`})),...[5,20,30].map((n,i)=>({id:14+i,name:`Teplá RGB ${n} %`,code:`rgb/${n}/255/180/100`}))];
 const names=['retez_on','retez_off',...Array.from({length:8},(_,i)=>'retez_mode_'+(i+1)),'retez_timer_4h','retez_timer_6h','retez_timer_8h','retez_timer_off','retez_dim_minus','retez_dim_plus','TV_L_ON','TV_L_OFF','TV_L_100','TV_L_001'];
 let catalog={revision:1,commands,buttons:names.map((name,i)=>({id:17+i,name,key:`NEC:32:${i.toString(16).padStart(16,'0')}`,single:[1,2,6,7,8,9,10,11,12,13,14,15,16,5,4,3,1,2,13,6][i],double:0,long:i===14?4:i===15?3:0,long_ms:1000,double_ms:350,repeat_ms:350,raw:false}))};
 let nextId=37,sequence=0,virtual=null;
-const state={version:'0.3.2',device_id:'irrem-test',boot_id:'a1b2c3d4',base_topic:'wifi2mqtt',hostname:'irrem',wifi:true,ip:'192.0.2.54',rssi:-51,mqtt:true,mqtt_detail:'Připojeno',broker_host:'homeassistant.local',broker_port:1883,broker_ip:'192.0.2.234',free_heap:96000,time_synced:true,ota_available:true,ota_slot:'ota_0',events:[],received_frames:800,sent_events:20,dropped_events:0,learning:false,candidate_id:0,candidate_key:'',last_key:'RC5:12:0000000000000077'};
+const state={version:'0.3.3',device_id:'irrem-test',boot_id:'a1b2c3d4',base_topic:'wifi2mqtt',hostname:'irrem',wifi:true,ip:'192.0.2.54',rssi:-51,mqtt:true,mqtt_detail:'Připojeno',broker_host:'homeassistant.local',broker_port:1883,broker_ip:'192.0.2.234',free_heap:96000,time_synced:true,ota_available:true,ota_slot:'ota_0',events:[],received_frames:800,sent_events:20,dropped_events:0,learning:false,candidate_id:0,candidate_key:'',last_key:'RC5:12:0000000000000077'};
 const log=[];
 function event(button){const c=commands.find(c=>c.id===button.single);if(!c)return;state.events.unshift({sequence:++sequence,button:button.name,command:c.code,command_name:c.name,gesture:'single',source:'web',timestamp:new Date().toISOString()});state.events=state.events.slice(0,12);}
 const server=http.createServer(async(req,res)=>{
@@ -47,4 +47,5 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));
  }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:e.message}));}
 });
-server.listen(18739,'127.0.0.1',()=>console.log('IRrem web fixture: http://127.0.0.1:18739 (no real devices)'));
+const port=Number(process.env.IRREM_TEST_PORT || 18739);
+server.listen(port,'127.0.0.1',()=>console.log(`IRrem web fixture: http://127.0.0.1:${port} (no real devices)`));
