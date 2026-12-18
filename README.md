@@ -1,7 +1,5 @@
 # IRrem
 
-[English](README.md) · [Česky](README.cs.md)
-
 An ESP32 infrared remote bridge with a local web interface, virtual buttons and MQTT integration for Home Assistant and Node-RED. Hardware: the original TTGO T-Display.
 
 [![Virtual remote with eight example buttons for switching, dimming and selecting scenes](docs/previews/irrem.webp)](docs/previews/irrem.webp)

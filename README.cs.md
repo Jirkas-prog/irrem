@@ -1,54 +1,52 @@
 # IRrem
 
-[English](README.md) · [Česky](README.cs.md)
+An ESP32 infrared remote bridge with a local web interface, virtual buttons and MQTT integration for Home Assistant and Node-RED. Hardware: the original TTGO T-Display.
 
-Infračervený ovladač na ESP32 s místním webem, virtuálními tlačítky a MQTT pro Home Assistant a Node-RED. Deska: původní TTGO T-Display.
+[![Virtual remote with eight example buttons for switching, dimming and selecting scenes](docs/previews/irrem.webp)](docs/previews/irrem.webp)
 
-[![Virtuální ovladač s osmi ukázkovými tlačítky pro zapnutí, stmívání a scény](docs/previews/irrem.webp)](docs/previews/irrem.webp)
+_Web interface with sample buttons. Assign an infrared signal and an action to each control._
 
-_Webové rozhraní se vzorovými tlačítky. Každému přiřadíte IR signál a příkazy._
+[Browse the full project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
 
-[Úplný katalog projektů](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.cs.md)
+## English and Czech
 
-## Čeština a angličtina
+The web interface supports **EN/CZ**. Select a language in the top bar; the choice is saved in the browser and restored on the next visit. A first visit uses Czech for a Czech browser and English otherwise. Switching also works when browser storage is unavailable.
 
-Web podporuje **EN/CZ**. Jazyk zvolíte v horní liště; prohlížeč si výběr pamatuje při další návštěvě. Poprvé se použije čeština pro český prohlížeč, jinak angličtina. Přepnutí funguje i při nedostupném úložišti prohlížeče.
+Button names, command names, entered settings and passwords remain unchanged when switching languages. The language choice is local to the browser. Menus, status messages, diagnostics, configuration errors and firmware-update messages use the selected language.
 
-Vlastní názvy tlačítek a příkazů, zadané hodnoty i hesla zůstávají beze změny. Jazyk webu je místní volba prohlížeče. Překládají se nabídky, stavové zprávy, diagnostika, chyby i zprávy aktualizace firmwaru.
+Select **System → Display language** to set the LCD to Czech (`cs`) or English (`en`), then save. This separate choice is stored on the device, survives restart and is included in full system backups. An upgrade from 0.3.2 keeps Czech on the LCD. Czech accents are rendered above the small built-in font; other unsupported characters use one `?` per character on the LCD only. Long rows are clipped at a character boundary. Stored names and protocol values are never translated.
 
-V **Systém → Jazyk displeje** vyberete češtinu (`cs`) nebo angličtinu (`en`) a nastavení uložíte. Tato nezávislá volba se ukládá do zařízení, přežije restart a je součástí úplné zálohy. Při přechodu z 0.3.2 zůstane na LCD čeština. České akcenty se vykreslují nad drobným vestavěným písmem; jiné nepodporované znaky se pouze na LCD zobrazí jako jeden `?` za znak. Dlouhé řádky se zkracují na hranici znaků. Uložená jména ani hodnoty protokolu se nepřekládají.
+## Hardware and wiring
 
-## Deska a zapojení
+Use the **original ESP32 TTGO T-Display**, 4 MB flash, ST7789 135 × 240 display; this configuration is not for the T-Display S3. Connect the receiver's signal to GPIO25, ground to GPIO26 and supply to GPIO27, matching the firmware's existing low-current receiver wiring. Check the receiver's pin order and 3.3 V compatibility before connecting it. GPIO26 is driven low and GPIO27 high; do not use these pins as a general power supply. The onboard GPIO35 button toggles the display. GPIO0 held for three seconds while disconnected starts the fallback access point.
 
-Použijte **původní ESP32 TTGO T-Display**, 4 MB flash, displej ST7789 135 × 240; konfigurace nepatří k T-Display S3. Signál přijímače připojte na GPIO25, zem na GPIO26 a napájení na GPIO27 podle stávajícího zapojení přijímače s malým odběrem. Před zapojením ověřte pořadí pinů přijímače a kompatibilitu s 3,3 V. GPIO26 je nastaven na nízkou úroveň a GPIO27 na vysokou; neslouží jako univerzální napájecí zdroj. Tlačítko desky na GPIO35 přepíná displej. Podržení GPIO0 na tři sekundy při odpojené Wi-Fi spustí záložní přístupový bod.
+## Build and configuration
 
-## Sestavení a nastavení
-
-Firmware **0.3.3** sestavíte pomocí [PlatformIO](https://docs.platformio.org/en/latest/platforms/espressif32.html). Závislosti a deska jsou pevně určené v `platformio.ini`:
+Build firmware **0.3.3** with [PlatformIO](https://docs.platformio.org/en/latest/platforms/espressif32.html). Dependencies and the board configuration are pinned in `platformio.ini`:
 
 ```sh
 pio run -e tdisplay
 ```
 
-Pro první instalaci přes USB vyberte sériový port desky a spusťte `pio run -e tdisplay -t upload --upload-port PORT`, kde `PORT` nahradíte vybraným portem. Příkaz zapíše firmware a dodanou tabulku oddílů. Zachovejte `partitions.csv`: nastavení má vlastní NVS oddíl 128 KiB, každý OTA oddíl má 1 966 080 bajtů. Projekt neposkytuje hotové binární soubory ani automatické aktualizace firmwaru ze Storu; karta Storu otevírá návod sestavení.
+For a first USB installation, select the board's serial port and run `pio run -e tdisplay -t upload --upload-port PORT`, replacing `PORT` with that port. This writes firmware and the supplied partition table. Keep `partitions.csv`: configuration occupies a separate 128 KiB NVS partition and each OTA slot has 1,966,080 bytes. There are no prebuilt binaries or automatic Store firmware updates; the Store card opens this build guide.
 
-Wi-Fi a MQTT nastavíte na webu zařízení. Bez nastavené Wi-Fi nebo po 30 sekundách odpojení zařízení otevře síť `IRrem-…`. Připojte se k tomuto **otevřenému přístupovému bodu** a navštivte `http://192.168.4.1`. Po připojení použijte IP z displeje nebo `http://irrem.local`; samotné `http://irrem` navíc závisí na DNS vaší sítě. Přístupový bod se po připojení do sítě vypne. Používejte důvěryhodnou místní síť: web nastavení nemá přihlášení ani HTTPS.
+Configure Wi-Fi and MQTT at runtime in the web interface. With no Wi-Fi configured, or after 30 seconds disconnected, the device opens `IRrem-…`. Join that **open access point** and open `http://192.168.4.1`. After connection, use the IP shown on the LCD or `http://irrem.local`; a bare `http://irrem` additionally depends on your network's DNS. The access point turns off when the station connects. Use a trusted local network: the configuration web server has no login or HTTPS.
 
-Příklad MQTT: adresa `mqtt.example.org`, port `1883`, základní téma `wifi2mqtt`. Adresu a přihlašovací údaje nahraďte vlastním dostupným brokerem. Zadává se jméno bez `mqtt://` a portu; interní jména doplňků Home Assistantu nemusí být z ESP32 dostupná. TLS vyžaduje CA certifikát brokeru. Přístupy a úplné zálohy uchovávejte soukromě.
+For example, set broker host to `mqtt.example.org`, port `1883` and base topic `wifi2mqtt`. Replace the example host and credentials with your own reachable broker. Enter a hostname without `mqtt://` or a port; Home Assistant add-on internal names may not resolve from the ESP32. TLS requires the broker's CA certificate. Keep credentials and full system backups private.
 
-## Aktualizace a obnova
+## Update and recovery
 
-1. Před aktualizací stáhněte **Tlačítka → Záloha** i **Systém → Úplná záloha**. Úplná záloha obsahuje přístupy k Wi-Fi a MQTT.
-2. Sestavte nové zdroje. Při kompatibilním rozdělení flash vyberte `.pio/build/tdisplay/firmware.bin` v **Systém → Aktualizace firmwaru · OTA**, případně nahrajte firmware přes USB. Nepřerušujte napájení. Automatické testy do desky nic nenahrávají.
-3. Verze 0.3.3 načte nastavení z 0.3.2 i úplné zálohy `IRREM03`; zachová tlačítka, příkazy, síť a čas zhasnutí displeje. Zapisuje nastavení verze 4 a úplné zálohy `IRREM04`. Zálohy samotných tlačítek zůstávají `IRREM03`. Před potvrzením obnovy zkontrolujte náhled.
-4. Při výpadku Wi-Fi počkejte na záložní přístupový bod a opravte nastavení. GPIO35 rozsvítí zhasnutý displej. Pokud firmware nenaběhne, použijte USB; podle potřeby držte GPIO0 při resetu pro vstup do režimu nahrávání ESP32 a potom jej uvolněte.
-5. Pro návrat na 0.3.2 si ponechte **úplnou zálohu před aktualizací**: starší firmware nečte systémové nastavení verze 4. V režimu USB nahrávání příkaz `python -m esptool --chip esp32 --port PORT erase_region 0x10000 0x20000` smaže pouze nastavení IRrem. Nahrajte sestavení staré verze a obnovte její starou úplnou zálohu. Reset ztratí nezálohovaná nastavení. Pro úplné odstranění IRrem příkaz `pio run -e tdisplay -t erase --upload-port PORT` smaže celou flash; poté je třeba nahrát jiný firmware.
+1. Before updating, export both **Buttons → Backup** and **System → Full backup**. Full backups contain Wi-Fi and MQTT credentials.
+2. Build the new source. On an existing compatible partition layout, select `.pio/build/tdisplay/firmware.bin` in **System → Firmware update · OTA**, or upload over USB. Keep power connected. No hardware upload is part of the automated tests.
+3. Version 0.3.3 accepts 0.3.2 settings and full `IRREM03` backups, preserving buttons, actions, network settings and display timeout. It writes version 4 settings and `IRREM04` full backups. Button-only backups remain `IRREM03`. Inspect the restore preview before confirming.
+4. If Wi-Fi fails, wait for the fallback access point and correct the settings. GPIO35 wakes a blank display. If firmware does not start, use USB; if necessary hold GPIO0 while resetting to enter the ESP32 download mode, then release it.
+5. To return to 0.3.2, keep a **pre-upgrade full backup**: that firmware cannot read version 4 system settings. In USB download mode, `python -m esptool --chip esp32 --port PORT erase_region 0x10000 0x20000` clears IRrem configuration only. Upload the old source build and restore its old full backup. This reset loses settings not backed up. To completely remove IRrem, `pio run -e tdisplay -t erase --upload-port PORT` erases the entire flash; another firmware must then be installed.
 
-USB obnova, OTA i elektrické chování vyžadují ověření na skutečné desce. Viz [výsledky a omezení testů](VALIDATION.md) a [změny verzí](CHANGELOG.md).
+USB recovery, OTA and electrical behavior require verification on the actual board. See [validation results and limits](VALIDATION.md) and [changes](CHANGELOG.md).
 
-## Testy
+## Tests
 
-Po stažení knihoven sestavením PlatformIO spusťte ve Windows s C++ nástroji Visual Studio 2022 `tools/test-core.cmd`: pět hostitelských sad testů. Prohlížečové testy používají místní simulaci bez připojení ESP32:
+After the PlatformIO build downloads its libraries, on Windows with Visual Studio 2022 C++ tools run `tools/test-core.cmd` for the five host test suites. The browser checks use a local simulated device and require no ESP32 connection:
 
 ```sh
 npm ci
@@ -56,12 +54,14 @@ npx playwright install chromium
 npm run test:web
 ```
 
-Pro ruční zkoušku webu spustí `node tests/web.cjs` stejnou simulaci. Rozsah provedených kontrol je v [VALIDATION.md](VALIDATION.md).
+For manual interface testing, `node tests/web.cjs` starts the same local fixture. See [VALIDATION.md](VALIDATION.md) for completed checks and their limits.
 
-## Obsah a podmínky používání
+## Repository contents
 
-Repozitář obsahuje zdroje, konfiguraci sestavení a testy. Přístupy, záznamy instalací, zálohy zařízení a sestavený firmware nepatří do Gitu. Vlastní nastavení vyplňte místně. Závislosti a jejich licence popisuje [THIRD_PARTY.md](THIRD_PARTY.md).
+Source code, build configuration and tests. Keep credentials, installation records, device backups and compiled firmware outside Git. Fill in your own settings locally. Dependencies and attribution are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Projekt zatím nemá společný licenční soubor. Samotné veřejné zpřístupnění nedává licenci k opětovnému použití či šíření původního kódu; viz [vysvětlení licencí GitHubu](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Cizí komponenty si ponechávají své licence. Firmware používejte s kompatibilní deskou a před použitím k ovládání osvětlení ověřte jeho chování.
+## Terms
 
-[Projekty Jirkas-prog](https://github.com/Jirkas-prog) · [Doplňky pro Home Assistant](https://github.com/Jirkas-prog/home-assistant-addons)
+This repository currently has no project-wide license file. Public availability alone does not grant a license to reuse or redistribute its original code; see [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Third-party components retain their own licenses. Use the firmware only with compatible hardware and verify operation before relying on it for lighting control.
+
+[Jirkas-prog project directory](https://github.com/Jirkas-prog) · [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons)
